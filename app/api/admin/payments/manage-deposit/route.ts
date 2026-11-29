@@ -6,11 +6,11 @@ import { parseAmountCents } from "@/lib/payment-flow";
 import { getStripe } from "@/lib/stripe";
 
 export async function POST(request: Request) {
-  const auth = await requireAdminJson<{ bookingId?: string; action?: "release" | "capture" | "bank_transfer_received" | "bank_transfer_deposit_refunded"; amount?: unknown }>(request);
+  const auth = await requireAdminJson<{ bookingId?: string; action?: "release" | "capture" | "bank_transfer_received" | "bank_transfer_deposit_refunded" | "retry_release_email"; amount?: unknown }>(request);
   if ("response" in auth) return auth.response;
   const { session, body } = auth;
   const bookingId = body.bookingId?.trim();
-  if (!bookingId || !["release", "capture", "bank_transfer_received", "bank_transfer_deposit_refunded"].includes(body.action ?? "")) {
+  if (!bookingId || !["release", "capture", "bank_transfer_received", "bank_transfer_deposit_refunded", "retry_release_email"].includes(body.action ?? "")) {
     return NextResponse.json({ error: "Booking ID and a valid deposit action are required." }, { status: 400 });
   }
 
@@ -20,6 +20,21 @@ export async function POST(request: Request) {
     .single();
   if (result.error) return NextResponse.json({ error: result.error.message }, { status: 500 });
   if (!result.data) return NextResponse.json({ error: "Booking could not be found." }, { status: 404 });
+  if (body.action === "retry_release_email") {
+    if (result.data.deposit_payment_status !== "released") {
+      return NextResponse.json({ error: "The deposit must be released before its release email can be sent." }, { status: 400 });
+    }
+
+    try {
+      const emailId = await sendBillingDocument(session.admin, bookingId, "deposit_release");
+      return NextResponse.json({ ok: true, status: result.data.deposit_payment_status, emailStatus: "sent", emailId });
+    } catch (error) {
+      console.error("Deposit release email retry failed:", error);
+      return NextResponse.json({
+        error: "The deposit is released, but its email could not be sent. Please try again.",
+      }, { status: 502 });
+    }
+  }
   if (body.action === "bank_transfer_received" || body.action === "bank_transfer_deposit_refunded") {
     if (result.data.payment_method !== "bank_transfer") return NextResponse.json({ error: "This booking is not configured for bank transfer." }, { status: 400 });
     if (body.action === "bank_transfer_deposit_refunded" && result.data.deposit_payment_status !== "bank_transfer_received") {
@@ -59,8 +74,18 @@ export async function POST(request: Request) {
         updated_at: now,
       }).eq("id", bookingId);
       if (update.error) throw new Error(`Deposit release could not be saved: ${update.error.message}`);
-      const emailId = await sendBillingDocument(session.admin, bookingId, "deposit_release");
-      return NextResponse.json({ ok: true, status: "released", emailId });
+      try {
+        const emailId = await sendBillingDocument(session.admin, bookingId, "deposit_release");
+        return NextResponse.json({ ok: true, status: "released", emailStatus: "sent", emailId });
+      } catch (error) {
+        console.error("Deposit was released but its email could not be sent:", error);
+        return NextResponse.json({
+          ok: true,
+          status: "released",
+          emailStatus: "failed",
+          message: "The deposit was released, but its email could not be sent. Retry the email separately.",
+        });
+      }
     }
 
     const amountCents = parseAmountCents(body.amount);

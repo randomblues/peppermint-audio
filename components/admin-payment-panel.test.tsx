@@ -55,6 +55,57 @@ describe("AdminPaymentPanel", () => {
     expect(screen.getByText(/paid hire does not yet mean the deposit is secured/)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Authentication is required");
   });
+
+  it("retries only the release email after a deposit has been released", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => JSON.stringify({ ok: true, status: "released", emailStatus: "sent", emailId: "email-1" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderOpenPaymentPanel(booking({
+      payment_method: "stripe_card_hold",
+      hire_payment_status: "paid",
+      deposit_payment_status: "released",
+    }));
+
+    expect(screen.queryByRole("button", { name: "Release deposit" })).not.toBeInTheDocument();
+    expect(screen.getByText("The deposit is released. Sending this confirmation again won’t cancel or refund it a second time.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Send / retry release email" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/admin/payments/manage-deposit", expect.objectContaining({
+      body: JSON.stringify({ bookingId: "booking-1", action: "retry_release_email" }),
+    })));
+    expect(await screen.findByText("Deposit release email sent, or it was already sent.")).toBeInTheDocument();
+  });
+
+  it("updates the deposit to released even if the release email needs a retry", async () => {
+    const onChanged = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => JSON.stringify({
+        ok: true,
+        status: "released",
+        emailStatus: "failed",
+        message: "The deposit was released, but its email could not be sent. Retry the email separately.",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderOpenPaymentPanel(booking({
+      payment_method: "stripe_card_hold",
+      hire_payment_status: "paid",
+      deposit_payment_status: "authorized",
+    }), onChanged);
+
+    fireEvent.click(screen.getByRole("button", { name: "Release deposit" }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({
+      deposit_payment_status: "released",
+    })));
+    expect(await screen.findByText(/email could not be sent/)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("/api/admin/payments/manage-deposit", expect.objectContaining({
+      body: JSON.stringify({ bookingId: "booking-1", action: "release", amount: "" }),
+    }));
+  });
   it("includes extra nights in catalogue pricing but not custom charges or deposits", () => {
     render(
       <>

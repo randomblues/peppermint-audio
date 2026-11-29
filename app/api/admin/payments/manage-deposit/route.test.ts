@@ -15,12 +15,12 @@ const request = (action: string, amount: unknown = "10") => new Request("http://
   method: "POST", body: JSON.stringify({ bookingId: "booking-1", action, amount }),
 });
 
-function session(captureBefore: string | null = null) {
+function session(captureBefore: string | null = null, depositStatus = "authorized") {
   const read = {
     select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
     single: vi.fn().mockResolvedValue({ data: {
       security_deposit_cents: 10000, stripe_deposit_payment_intent_id: "pi_deposit",
-      deposit_payment_status: "authorized", payment_method: "stripe_card_hold",
+      deposit_payment_status: depositStatus, payment_method: "stripe_card_hold",
       deposit_hold_date: "2026-11-08", deposit_capture_before: captureBefore,
     }, error: null }),
   };
@@ -45,6 +45,54 @@ describe("deferred-deposit admin actions", () => {
     expect((await POST(request("release"))).status).toBe(200);
     expect(mocks.updateIntent).toHaveBeenCalledWith("pi_deposit", { metadata: { releaseRequested: "true" } });
     expect(mocks.updateIntent.mock.invocationCallOrder[0]).toBeLessThan(mocks.cancel.mock.invocationCallOrder[0]);
+  });
+
+  it("reports a completed release when the confirmation email fails", async () => {
+    mocks.document.mockRejectedValueOnce(new Error("Email provider unavailable"));
+
+    const response = await POST(request("release"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      ok: true,
+      status: "released",
+      emailStatus: "failed",
+      message: "The deposit was released, but its email could not be sent. Retry the email separately.",
+    });
+    expect(mocks.cancel).toHaveBeenCalledWith("pi_deposit");
+  });
+
+  it("retries a release email without canceling the PaymentIntent again", async () => {
+    mocks.requireAdmin.mockResolvedValue(session(null, "released"));
+
+    const response = await POST(request("retry_release_email"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, status: "released", emailStatus: "sent" });
+    expect(mocks.document).toHaveBeenCalledWith(expect.anything(), "booking-1", "deposit_release");
+    expect(mocks.cancel).not.toHaveBeenCalled();
+    expect(mocks.capture).not.toHaveBeenCalled();
+  });
+
+  it("only retries a release email for a deposit already marked released", async () => {
+    const response = await POST(request("retry_release_email"));
+
+    expect(response.status).toBe(400);
+    expect(mocks.document).not.toHaveBeenCalled();
+    expect(mocks.cancel).not.toHaveBeenCalled();
+  });
+
+  it("reports an email retry failure without changing the released deposit", async () => {
+    mocks.requireAdmin.mockResolvedValue(session(null, "released"));
+    mocks.document.mockRejectedValueOnce(new Error("Email provider unavailable"));
+
+    const response = await POST(request("retry_release_email"));
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: "The deposit is released, but its email could not be sent. Please try again.",
+    });
+    expect(mocks.cancel).not.toHaveBeenCalled();
   });
 
   it("rejects capture after the recorded hold expiry without calling Stripe", async () => {
