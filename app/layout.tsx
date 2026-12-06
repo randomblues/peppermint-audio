@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "@fontsource-variable/outfit";
 
+import { BookedOutNotice } from "@/components/booked-out-notice";
 import { Footer } from "@/components/footer";
 import { CartProvider } from "@/components/cart-provider";
 import { MarketingAttribution } from "@/components/marketing-attribution";
@@ -123,6 +124,7 @@ export default function RootLayout({
             <main className="site-shell flex-1 bg-background pb-20 md:pb-0">{children}</main>
             <Footer />
             <MobileContactBar />
+            <BookedOutNotice />
           </CartProvider>
         </div>
       </body>
