@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { hirePricing, type EquipmentItem } from "@/lib/site-content";
 import { useCart } from "@/components/cart-provider";
 import { CartQuantityControls } from "@/components/cart-quantity-controls";
+import { EquipmentOptionPrice } from "@/components/equipment-option-price";
 
 type EquipmentDetailProps = {
   item: EquipmentItem;
@@ -53,7 +54,7 @@ export function EquipmentDetail({ item }: EquipmentDetailProps) {
                 }`}
               >
                 <span className="font-medium">{option.label}</span>
-                <span className="shrink-0 font-semibold">${option.price} / night</span>
+                <EquipmentOptionPrice option={option} />
               </button>
             );
           })}

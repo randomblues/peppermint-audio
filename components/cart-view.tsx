@@ -83,7 +83,10 @@ export function CartView() {
               <div>
                 <p className="font-medium">{item.name}</p>
                 {item.option ? <p className="text-sm text-muted-foreground">{item.option}</p> : null}
-                <p className="mt-1 text-sm">${item.price} each / night</p>
+                <p className="mt-1 text-sm">
+                  {item.standardPrice !== undefined ? <><s className="text-muted-foreground" aria-label={`Was $${item.standardPrice}`}>${item.standardPrice}</s>{" "}</> : null}
+                  ${item.price} each / night
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <div className="inline-flex h-10 items-center overflow-hidden rounded-xl border border-border bg-background shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">

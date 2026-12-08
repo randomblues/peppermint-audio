@@ -23,12 +23,9 @@ export const inventoryCatalogOptions = [
     category: "Packages",
   })),
   ...equipmentCatalog.flatMap((item) => item.options.map((option) => {
-    const optionLabel = option.label === "Pair (2 speakers)" ? "Pair (2)"
-      : option.label === "Single speaker" ? "Single"
-        : option.label;
     return {
       catalogKey: `equipment:${item.slug}:${option.label}`,
-      label: item.options.length > 1 ? `${inventoryDisplayName(item.name)} · ${optionLabel}` : inventoryDisplayName(item.name),
+      label: item.options.length > 1 ? `${inventoryDisplayName(item.name)} · ${option.label}` : inventoryDisplayName(item.name),
       category: item.category,
     };
   })),

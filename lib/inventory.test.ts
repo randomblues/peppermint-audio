@@ -34,8 +34,9 @@ describe("inventory validation", () => {
     })]));
     expect(inventoryCatalogOptions.some(({ catalogKey }) => catalogKey.startsWith("equipment:"))).toBe(true);
     expect(inventoryCatalogOptions.some(({ catalogKey }) => catalogKey.startsWith("addon:"))).toBe(true);
-    expect(inventoryCatalogOptions.find(({ catalogKey }) => catalogKey === "equipment:bose-s1-pro:Pair (2 speakers)")?.label)
-      .toBe("Bose S1 Pro · Pair (2)");
+    expect(inventoryCatalogOptions.find(({ catalogKey }) => catalogKey === "equipment:bose-s1-pro:Single speaker")?.label)
+      .toBe("Bose S1 Pro");
+    expect(inventoryCatalogOptions.some(({ catalogKey }) => catalogKey.includes("Pair (2 speakers)"))).toBe(false);
   });
 
   it("uses website categories for existing inventory rows with no stored category", () => {
@@ -50,7 +51,7 @@ describe("inventory validation", () => {
   it("requires unique listed catalog mappings with positive component quantities", () => {
     expect(inventoryMappingsSchema.safeParse([
       { catalogKey: "equipment:bose-s1-pro:Single speaker", unitsPerLineItem: 1 },
-      { catalogKey: "equipment:bose-s1-pro:Pair (2 speakers)", unitsPerLineItem: 2 },
+      { catalogKey: "package:speech-presentation", unitsPerLineItem: 2 },
     ]).success).toBe(true);
     expect(inventoryMappingsSchema.safeParse([
       { catalogKey: "equipment:bose-s1-pro:Single speaker", unitsPerLineItem: 1 },

@@ -445,12 +445,10 @@ begin
     insert into public.inventory_product_mappings (product_id, catalog_key, units_per_line_item)
     select product.id, mapping.catalog_key, mapping.units_per_line_item
     from (values
-      ('Bose S1 Pro PA Speaker', 'equipment:bose-s1-pro:Pair (2 speakers)', 2),
       ('Bose S1 Pro PA Speaker', 'equipment:bose-s1-pro:Single speaker', 1),
       ('Bose S1 Pro PA Speaker', 'package:speech-presentation-wireless', 1),
       ('Bose S1 Pro PA Speaker', 'package:speech-presentation', 2),
       ('Bose S1 Pro PA Speaker', 'package:budget-with-a-boom', 2),
-      ('Yamaha DXR15 PA Speaker', 'equipment:yamaha-dxr15:Pair (2 speakers)', 2),
       ('Yamaha DXR15 PA Speaker', 'equipment:yamaha-dxr15:Single speaker', 1),
       ('Yamaha DXR15 PA Speaker', 'package:standard-party-events', 2),
       ('Yamaha DXR15 PA Speaker', 'package:big-celebration', 2),
@@ -459,16 +457,12 @@ begin
       ('PreSonus AIR15s Active Subwoofer', 'equipment:presonus-air15s:Single subwoofer', 1),
       ('PreSonus AIR15s Active Subwoofer', 'package:big-celebration', 1),
       ('Behringer Ultravoice XM8500 Dynamic Microphone', 'equipment:behringer-xm8500:Single microphone', 1),
-      ('Behringer Ultravoice XM8500 Dynamic Microphone', 'package:speech-presentation', 1),
-      ('Behringer Ultravoice XM8500 Dynamic Microphone', 'package:standard-party-events', 1),
-      ('Behringer Ultravoice XM8500 Dynamic Microphone', 'package:budget-with-a-boom', 1),
       ('Shure SM58', 'equipment:shure-sm58:Single microphone', 1),
       ('Shure SM57', 'equipment:shure-sm57:Single microphone', 1),
       ('Shure SM7B', 'equipment:shure-sm7b:Single microphone', 1),
       ('K60 Wireless Microphone', 'equipment:k60-wireless:Single microphone', 1),
       ('K60 Wireless Microphone', 'addon:wireless-microphones', 1),
       ('K60 Wireless Microphone', 'package:speech-presentation-wireless', 1),
-      ('K60 Wireless Microphone', 'package:big-celebration', 2),
       ('BeamZ S1500 Smoke Machine', 'equipment:beamz-s1500:Single smoke machine', 1),
       ('CR Lite MagikBar Hub Party Bar', 'equipment:hire-party-lights-bar:Single item', 1),
       ('CR Lite MagikBar Hub Party Bar', 'addon:party-lights-bar', 1),
@@ -486,18 +480,11 @@ begin
       ('Party Light PAR Can', 'addon:party-light-par-can', 1),
       ('10m Extension Reel', 'equipment:hire-extension-reel-10m:Single item', 1),
       ('10m Extension Reel', 'addon:extension-reel-10m', 1),
-      ('Speaker Stand', 'equipment:bose-s1-pro:Single speaker', 1),
-      ('Speaker Stand', 'equipment:bose-s1-pro:Pair (2 speakers)', 2),
-      ('Speaker Stand', 'equipment:yamaha-dxr15:Single speaker', 1),
-      ('Speaker Stand', 'equipment:yamaha-dxr15:Pair (2 speakers)', 2),
       ('Speaker Stand', 'package:speech-presentation', 2),
       ('Speaker Stand', 'package:standard-party-events', 2),
       ('Speaker Stand', 'package:budget-with-a-boom', 2),
       ('Speaker Stand', 'package:big-celebration', 2),
-      ('Behringer Xenyx 2-channel Mixer', 'package:speech-presentation', 1),
-      ('Behringer Xenyx 2-channel Mixer', 'package:standard-party-events', 1),
-      ('Behringer Xenyx 2-channel Mixer', 'package:budget-with-a-boom', 1),
-      ('Behringer Xenyx 2-channel Mixer', 'package:big-celebration', 1)
+      ('Behringer Xenyx 2-channel Mixer', 'equipment:behringer-xenyx-2-channel:Single mixer', 1)
     ) as mapping(product_name, catalog_key, units_per_line_item)
     join public.inventory_products product on product.name = mapping.product_name
     on conflict (product_id, catalog_key) do nothing;

@@ -439,8 +439,23 @@ describe("AdminPaymentPanel", () => {
     fireEvent.change(screen.getByLabelText("Add catalogue item"), { target: { value: "package:standard-party-events" } });
     fireEvent.click(screen.getByRole("button", { name: "Add item" }));
 
-    expect(screen.getByLabelText("Hire items total")).toHaveTextContent("$240.00");
+    expect(screen.getByLabelText("Hire items total")).toHaveTextContent("$187.50");
     const saveButton = screen.getByRole("button", { name: "Save" });
     expect(saveButton).toBeInTheDocument();
+  });
+
+  it("prices party extras at the package rate only while the order has a package", () => {
+    render(<AdminHireItems booking={booking({ hire_line_items: [] })} onChanged={vi.fn()} />);
+    const add = (key: string) => {
+      fireEvent.change(screen.getByLabelText("Add catalogue item"), { target: { value: key } });
+      fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+    };
+
+    add("equipment:hire-party-light-par-can:Single item");
+    expect(screen.getByLabelText("Hire items total")).toHaveTextContent("$15.00");
+    add("package:speech-presentation-wireless");
+    expect(screen.getByLabelText("Hire items total")).toHaveTextContent("$108.00");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Speech & Presentation Package" }));
+    expect(screen.getByLabelText("Hire items total")).toHaveTextContent("$15.00");
   });
 });

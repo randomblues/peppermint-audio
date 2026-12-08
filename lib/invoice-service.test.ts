@@ -29,11 +29,11 @@ describe("billing delivery tracking and retry safety", () => {
       id: "booking-1", email: "test@example.com", first_name: "Test", last_name: "Customer", event_type: "Party",
       pickup_date: "2026-10-09", dropoff_date: "2026-10-10",
       hire_line_items: [catalogLineItemFromKey("package:standard-party-events")],
-      hire_amount_cents: 16000, security_deposit_cents: 10000, payment_method: "cash_on_pickup",
+      hire_amount_cents: 12500, security_deposit_cents: 10000, payment_method: "cash_on_pickup",
     };
     const invoice = {
       id: "invoice-1", booking_id: booking.id, invoice_number: "PA-TEST", payment_method: "cash_on_pickup",
-      hire_amount_cents: 16000, security_deposit_cents: 10000, total_amount_cents: 26000,
+      hire_amount_cents: 12500, security_deposit_cents: 10000, total_amount_cents: 22500,
       gst_inclusive: true, bank_transfer_option: "both", status: "issued",
     };
     const document = { id: "doc-1", status, provider_message_id: providerMessageId, created_at: "2026-10-09T00:00:00Z" };
@@ -113,13 +113,13 @@ describe("billing document email copy", () => {
     const booking = {
       id: "booking-1", email: "test@example.com", first_name: "Test", last_name: "Customer", event_type: "Party",
       pickup_date: "2099-11-09", dropoff_date: "2099-11-10", hire_line_items: [catalogLineItemFromKey("package:standard-party-events")],
-      hire_amount_cents: 16000, security_deposit_cents: 10000, gst_inclusive: gstInclusive,
+      hire_amount_cents: 12500, security_deposit_cents: 10000, gst_inclusive: gstInclusive,
       payment_method: "stripe_card_hold", deposit_payment_status: "scheduled", deposit_hold_date: "2099-11-09",
       event_address: "Customer-provided event address",
     };
     const invoice = {
       id: "invoice-1", booking_id: booking.id, invoice_number: "PA-TEST", payment_method: "stripe_card_hold",
-      hire_amount_cents: 16000, security_deposit_cents: 10000, total_amount_cents: 26000, gst_inclusive: gstInclusive,
+      hire_amount_cents: 12500, security_deposit_cents: 10000, total_amount_cents: 22500, gst_inclusive: gstInclusive,
       bank_transfer_option: "both", status: "issued", payment_url: "https://example.com/pay/token",
     };
     const query = (data: unknown) => ({
@@ -130,7 +130,7 @@ describe("billing document email copy", () => {
     await sendBillingDocument(admin as never, booking.id, "payment_receipt");
     expect(mocks.send.mock.lastCall?.[0].text).not.toContain("https://example.com/pay/token");
     expect(mocks.pdf).toHaveBeenCalledWith(expect.objectContaining({
-      totalCents: 16000,
+      totalCents: 12500,
       lineItems: expect.arrayContaining([expect.objectContaining({ status: "Paid" })]),
       notes: expect.arrayContaining(["This receipt confirms the hire payment only. The security deposit has not yet been authorised."]),
     }));
@@ -169,12 +169,12 @@ describe("billing document email copy", () => {
     const booking = {
       id: "booking-1", email: "test@example.com", first_name: "Test", last_name: "Customer", event_type: "Party",
       pickup_date: pickupDate, dropoff_date: pickupDate, hire_line_items: [catalogLineItemFromKey("package:standard-party-events")],
-      hire_amount_cents: 16000, security_deposit_cents: 10000, gst_inclusive: true,
+      hire_amount_cents: 12500, security_deposit_cents: 10000, gst_inclusive: true,
       payment_method: "stripe_card_hold", deposit_payment_status: "pending", deposit_hold_date: depositHoldDate(pickupDate),
     };
     const invoice = {
       id: "invoice-1", booking_id: booking.id, invoice_number: "PA-TEST", payment_method: "stripe_card_hold",
-      hire_amount_cents: 16000, security_deposit_cents: 10000, total_amount_cents: 26000, gst_inclusive: true,
+      hire_amount_cents: 12500, security_deposit_cents: 10000, total_amount_cents: 22500, gst_inclusive: true,
       bank_transfer_option: "both", status: "issued", payment_url: "https://example.com/pay/token",
     };
     const query = (data: unknown) => ({
@@ -186,7 +186,7 @@ describe("billing document email copy", () => {
     await sendBillingDocument(admin as never, booking.id, "invoice");
 
     expect(mocks.pdf).toHaveBeenCalledWith(expect.objectContaining({
-      totalCents: 26000,
+      totalCents: 22500,
       notes: expect.arrayContaining([
         expect.stringContaining("If paying by bank transfer, include the refundable security deposit in the transfer."),
         expect.stringContaining("temporary card hold placed as part of checkout"),
@@ -203,13 +203,13 @@ describe("billing document email copy", () => {
       id: "booking-1", email: "test@example.com", first_name: "Pricing", last_name: "Test", event_type: "Party",
       pickup_date: "2026-10-09", dropoff_date: "2026-10-12",
       hire_line_items: [catalogLineItemFromKey("package:standard-party-events")],
-      hire_amount_cents: 32000, security_deposit_cents: 10000, gst_inclusive: gstInclusive,
+      hire_amount_cents: 25000, security_deposit_cents: 10000, gst_inclusive: gstInclusive,
       payment_method: "cash_on_pickup",
     };
     const invoice = {
       id: "invoice-1", booking_id: booking.id, invoice_number: "PA-TEST", payment_method: "cash_on_pickup",
-      hire_amount_cents: 32000, security_deposit_cents: 10000, gst_inclusive: gstInclusive,
-      total_amount_cents: 42000, bank_transfer_option: "both", status: "issued",
+      hire_amount_cents: 25000, security_deposit_cents: 10000, gst_inclusive: gstInclusive,
+      total_amount_cents: 35000, bank_transfer_option: "both", status: "issued",
     };
     const query = (data: unknown) => ({
       select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), update: vi.fn().mockReturnThis(),
@@ -223,10 +223,10 @@ describe("billing document email copy", () => {
       expect(mocks.send.mock.lastCall?.[0].text).not.toContain("BSB");
       expect(mocks.pdf).toHaveBeenLastCalledWith(expect.objectContaining({
         title: document === "invoice" ? (gstInclusive ? "Tax Invoice" : "Invoice") : "Payment receipt",
-        totalCents: 42000,
-        gstIncludedCents: gstInclusive ? 2909 : 0,
+        totalCents: 35000,
+        gstIncludedCents: gstInclusive ? 2273 : 0,
         lineItems: [
-          expect.objectContaining({ description: expect.stringContaining("3 nights"), amountCents: 32000 }),
+          expect.objectContaining({ description: expect.stringContaining("3 nights"), amountCents: 25000 }),
           expect.objectContaining({ description: "Refundable security deposit", amountCents: 10000 }),
         ],
       }));
@@ -243,12 +243,12 @@ describe("billing document email copy", () => {
       id: "booking-bank", email: "test@example.com", first_name: "Test", last_name: "Customer", event_type: "Party",
       pickup_date: "2026-10-09", dropoff_date: "2026-10-10",
       hire_line_items: [catalogLineItemFromKey("package:standard-party-events")],
-      hire_amount_cents: 16000, security_deposit_cents: 10000, payment_method: "bank_transfer",
+      hire_amount_cents: 12500, security_deposit_cents: 10000, payment_method: "bank_transfer",
       bank_transfer_reference: "PA-TEST-BANK",
     };
     const invoice = {
       id: "invoice-bank", booking_id: booking.id, invoice_number: "PA-TEST-BANK", payment_method: "bank_transfer",
-      hire_amount_cents: 16000, security_deposit_cents: 10000, total_amount_cents: 26000,
+      hire_amount_cents: 12500, security_deposit_cents: 10000, total_amount_cents: 22500,
       gst_inclusive: true, bank_transfer_option: "both", status: "issued", payment_url: null,
     };
     const query = (data: unknown) => ({
@@ -265,7 +265,7 @@ describe("billing document email copy", () => {
     expect(mocks.send.mock.lastCall?.[0].text).not.toContain("Pay securely online");
     expect(mocks.pdf).toHaveBeenCalledWith(expect.objectContaining({
       paymentMethod: "Bank transfer",
-      bankTransfer: expect.objectContaining({ reference: "PA-TEST-BANK", amountCents: 26000 }),
+      bankTransfer: expect.objectContaining({ reference: "PA-TEST-BANK", amountCents: 22500 }),
     }));
   });
 

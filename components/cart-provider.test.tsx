@@ -5,12 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CartProvider, useCart } from "./cart-provider";
 import { CartView } from "./cart-view";
 import { BookingForm } from "./booking-form";
+import { EquipmentOptionPrice } from "./equipment-option-price";
+import { equipmentCatalog } from "@/lib/site-content";
 
 vi.mock("@/lib/date-utils", () => ({ getMelbourneToday: () => "2026-10-09" }));
 
 const datesKey = "peppermint-audio-hire-dates";
 const cartItems = [
-  { id: "package:standard-party-events", name: "Standard Party & Events Package", kind: "package", price: 160, quantity: 1 },
+  { id: "package:standard-party-events", name: "Standard Party & Events Package", kind: "package", price: 125, quantity: 1 },
   { id: "equipment:bose-s1-pro:Single speaker", name: "Bose S1 Pro", kind: "equipment", price: 55, quantity: 2 },
 ];
 
@@ -80,12 +82,12 @@ describe("CartProvider hire dates", () => {
     localStorage.setItem("peppermint-audio-cart", JSON.stringify(cartItems));
     localStorage.setItem(datesKey, JSON.stringify({ pickupDate: "2026-10-20", dropoffDate: "2026-10-21" }));
     const { rerender } = render(<CartProvider><CartView /></CartProvider>);
-    expect(screen.getByText("$270.00")).toBeInTheDocument();
+    expect(screen.getByText("$235.00")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("End date"));
     fireEvent.click(screen.getByRole("button", { name: "23/10/2026" }));
-    expect(screen.getByText("$540.00")).toBeInTheDocument();
+    expect(screen.getByText("$470.00")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Increase quantity for Standard Party & Events Package" }));
-    expect(screen.getByText("$860.00")).toBeInTheDocument();
+    expect(screen.getByText("$720.00")).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(datesKey)!)).toEqual({ pickupDate: "2026-10-20", dropoffDate: "2026-10-23" });
 
     localStorage.setItem("peppermint-audio-booking-draft", JSON.stringify({
@@ -111,7 +113,7 @@ describe("CartProvider hire dates", () => {
     await screen.findByText("Mobile number verified.");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText(/Pickup: 20 October 2026/)).toBeInTheDocument();
-    expect(screen.getByText("$860.00")).toBeInTheDocument();
+    expect(screen.getByText("$720.00")).toBeInTheDocument();
     expect(screen.queryByLabelText("Pickup date")).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Pickup time" })).toHaveValue("10:00");
 
@@ -133,5 +135,41 @@ describe("CartProvider hire dates", () => {
     expect(JSON.parse(String(request.get("hireLineItems")))).toHaveLength(2);
     await screen.findByText("Thanks — we have received your request");
     expect(JSON.parse(localStorage.getItem(datesKey)!)).toEqual({ pickupDate: "", dropoffDate: "" });
+  });
+});
+
+describe("package prices for party extras", () => {
+  const smoke = { id: "equipment:beamz-s1500:Single smoke machine", name: "BeamZ S1500 Smoke Machine", kind: "equipment", option: "Single smoke machine", price: 60, quantity: 2 };
+  const smokeOption = equipmentCatalog.find((item) => item.slug === "beamz-s1500")!.options[0];
+
+  it("drops saved items that are no longer offered", async () => {
+    localStorage.setItem("peppermint-audio-cart", JSON.stringify([
+      cartItems[1],
+      { id: "equipment:yamaha-dxr15:Pair (2 speakers)", name: "Yamaha DXR15 PA Speaker", kind: "equipment", option: "Pair (2 speakers)", price: 135, quantity: 1 },
+    ]));
+    render(<CartProvider><CartView /></CartProvider>);
+    expect(await screen.findByText("Bose S1 Pro")).toBeInTheDocument();
+    expect(screen.queryByText("Yamaha DXR15 PA Speaker")).not.toBeInTheDocument();
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("peppermint-audio-cart")!)).toEqual([cartItems[1]]));
+  });
+
+  it("shows current catalogue prices for items saved at an older price", () => {
+    localStorage.setItem("peppermint-audio-cart", JSON.stringify([{ ...cartItems[0], price: 160 }]));
+    render(<CartProvider><CartView /></CartProvider>);
+    expect(screen.getByText("$125 each / night")).toBeInTheDocument();
+  });
+
+  it("shows the crossed-out standard price and discounts every unit while a package is in the cart", async () => {
+    localStorage.setItem("peppermint-audio-cart", JSON.stringify([cartItems[0], smoke]));
+    localStorage.setItem(datesKey, JSON.stringify({ pickupDate: "2026-10-20", dropoffDate: "2026-10-21" }));
+    render(<CartProvider><CartView /><EquipmentOptionPrice option={smokeOption} /></CartProvider>);
+    expect(screen.getAllByLabelText("Was $60")).toHaveLength(2);
+    expect(screen.getByText(/\$45 each \/ night/)).toBeInTheDocument();
+    expect(screen.getByText("$215.00")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    expect(await screen.findByText("$60 each / night")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Was $60")).not.toBeInTheDocument();
+    expect(screen.getByText("$45 with any package")).toBeInTheDocument();
+    expect(screen.getByText("$120.00")).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addOnCatalog, equipmentCatalog, packageTiers } from "./site-content";
+import { addOnCatalog, equipmentCatalog, faqs, packageTiers } from "./site-content";
 
 describe("equipmentCatalog", () => {
   it("marks only the six requested individual products as popular", () => {
@@ -23,7 +23,7 @@ describe("equipmentCatalog", () => {
       ["shure-sm57", "/shure-sm57.webp", 15],
       ["shure-sm7b", "/shure-sm7b.jpg", 35],
       ["k60-wireless", "/k60-wireless-microphone.webp", 25],
-      ["beamz-s1500", "/beamz-s1500-smoke-machine.webp", 30],
+      ["beamz-s1500", "/beamz-s1500-smoke-machine.webp", 60],
       ["hire-party-lights-bar", "/cr-lite-magikbar.avif", 30],
       ["hire-behringer-x32", "/behringer-x32.jpg", 110],
       ["hire-spirit-e12-mixer", "/soundcraft-spirit-e12.jpg", 30],
@@ -61,7 +61,7 @@ describe("equipmentCatalog", () => {
       name: "BeamZ S1500 Smoke Machine",
       category: "Effects",
       description: "Add atmosphere to your event with clouds of smoke that drift through the space.",
-      options: [{ label: "Single smoke machine", price: 30 }],
+      options: [{ label: "Single smoke machine", price: 60, packagePrice: 45 }],
       details: [
         "Creates visible smoke clouds for a more dramatic event atmosphere",
         "Supplied pre-filled with smoke liquid",
@@ -101,7 +101,7 @@ describe("equipmentCatalog", () => {
         expect.objectContaining({
           slug: "speech-presentation",
           name: "Small Budget Event Package",
-          price: 120,
+          price: 89,
           image: "/small-budget-event-package-v2.png",
         }),
         expect.objectContaining({
@@ -111,7 +111,7 @@ describe("equipmentCatalog", () => {
         expect.objectContaining({
           slug: "budget-with-a-boom",
           name: "Budget With A Boom",
-          price: 170,
+          price: 135,
           image: "/budget-with-a-boom-package-v3.png",
         }),
         expect.objectContaining({
@@ -150,5 +150,40 @@ describe("equipmentCatalog", () => {
     });
     expect(speechPackage?.summary).not.toContain("K60");
     expect(speechPackage?.inclusions.join(" ")).not.toContain("Microphone connection cable");
+  });
+
+  it("keeps every package except Speech & Presentation free of mixers, microphones, and cabling detail", () => {
+    for (const pkg of packageTiers.filter((tier) => tier.slug !== "speech-presentation-wireless")) {
+      const copy = [pkg.summary, pkg.bestFor, ...pkg.inclusions].join(" ");
+      expect(copy).not.toMatch(/mixer|xenyx|microphone|\bmic\b|xlr|aux/i);
+      expect(pkg.inclusions.slice(0, 3)).toContain("1 x Bluetooth Receiver – connect your phone wirelessly.");
+      expect(pkg.inclusions.at(-1)).toBe("Power cables, plus complimentary extension leads.");
+      expect(copy).not.toMatch(/Power Cables for All Equipment|Long Extension Leads as Needed/);
+      expect(pkg.addOnSlugs.filter((slug) => addOnCatalog[slug]?.category === "Mixers")).toEqual([]);
+    }
+  });
+
+  it("offers the PA speakers as single speakers without stands now that packages cover pairs", () => {
+    for (const slug of ["bose-s1-pro", "yamaha-dxr15"]) {
+      const speaker = equipmentCatalog.find((item) => item.slug === slug);
+      expect(speaker?.options.map((option) => option.label)).toEqual(["Single speaker"]);
+      expect(speaker?.details).toContain("Power cable included");
+      expect(speaker?.details.join(" ")).not.toMatch(/stand/i);
+    }
+  });
+
+  it("lists the Behringer Xenyx mixer as an individual hire item", () => {
+    expect(equipmentCatalog.find((item) => item.slug === "behringer-xenyx-2-channel")).toMatchObject({
+      name: "Behringer Xenyx 2-channel Mixer",
+      category: "Mixers",
+      options: [{ label: "Single mixer", price: 15 }],
+    });
+  });
+
+  it("does not promise a microphone with every package in the FAQ", () => {
+    const answer = faqs[0].answer;
+    expect(answer).not.toMatch(/AUX|use the mic when you need it/);
+    expect(answer).toContain("Bluetooth");
+    expect(faqs[0].links).toContainEqual({ label: "Browse microphones", href: "/equipment?category=microphones" });
   });
 });

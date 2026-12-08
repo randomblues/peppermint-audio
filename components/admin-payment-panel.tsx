@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AdminErrorDialog } from "@/components/admin-error-dialog";
 import type { BankTransferOption } from "@/lib/bank-transfer";
-import { catalogLineItemGroups, catalogLineItemOptions, customBookingLineItem, lineItemsForBooking, lineItemsTotalCents, type BookingLineItem } from "@/lib/booking-line-items";
+import { applyPackagePricing, catalogLineItemGroups, catalogLineItemOptions, customBookingLineItem, lineItemsForBooking, lineItemsTotalCents, type BookingLineItem } from "@/lib/booking-line-items";
 import { hirePricing } from "@/lib/site-content";
 import { formatAudCents, MAX_STRIPE_HIRE_DAYS, paymentMethodForRental, rentalDays, type PaymentMethod } from "@/lib/payment-flow";
 
@@ -62,7 +62,9 @@ async function submitPaymentUpdate(endpoint: string, body: Record<string, unknow
 
 export function AdminHireItems({ booking, onChanged, onDirtyChange }: { booking: PaymentBooking; onChanged: (values: Partial<PaymentBooking>) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const days = rentalDays(booking.pickup_date, booking.dropoff_date ?? booking.pickup_date);
-  const [lineItems, setLineItems] = useState<BookingLineItem[]>(() => lineItemsForBooking(booking));
+  const [lineItems, setStoredLineItems] = useState<BookingLineItem[]>(() => lineItemsForBooking(booking));
+  const setLineItems = (update: (current: BookingLineItem[]) => BookingLineItem[]) =>
+    setStoredLineItems((current) => applyPackagePricing(update(current)));
   const [savedLineItems, setSavedLineItems] = useState<BookingLineItem[]>(() => lineItemsForBooking(booking));
   const [catalogSelection, setCatalogSelection] = useState("");
   const [customName, setCustomName] = useState("");

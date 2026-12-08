@@ -125,10 +125,10 @@ describe("admin payment routes", () => {
         }));
     expect(response.status).toBe(200);
     expect(update.update).toHaveBeenCalledWith(expect.objectContaining({
-      hire_amount_cents: 32000, security_deposit_cents: 10000,
+      hire_amount_cents: 25000, security_deposit_cents: 10000,
     }));
     if (method === "stripe") {
-      expect(mocks.paymentIntentCreate).toHaveBeenNthCalledWith(1, expect.objectContaining({ amount: 32000 }));
+      expect(mocks.paymentIntentCreate).toHaveBeenNthCalledWith(1, expect.objectContaining({ amount: 25000 }));
       expect(mocks.paymentIntentCreate).toHaveBeenCalledTimes(1);
     }
   });

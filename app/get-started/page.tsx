@@ -32,10 +32,6 @@ const youtubeLinks = [
     query: "https://www.youtube.com/results?search_query=Yamaha+DXR15+setup",
   },
   {
-    label: "Behringer Xenyx mixer",
-    query: "https://www.youtube.com/results?search_query=Behringer+Xenyx+2+channel+mixer+setup",
-  },
-  {
     label: "PreSonus AIR15s",
     query: "https://www.youtube.com/results?search_query=PreSonus+AIR15s+setup",
   },
@@ -55,41 +51,41 @@ const packageGuides = [
   {
     id: "small-budget",
     title: "Small Budget Event",
-    equipment: "Bose S1 Pro",
+    equipment: "Bose S1 Pro + Bluetooth receiver",
     steps: [
-      "Put the Bose speakers on stands, in front of the microphones, facing the audience.",
-      "Connect the mixer MAIN OUT left and right to the inputs on the Bose speakers.",
-      "Plug the wired microphone into a microphone channel on the mixer using an XLR cable.",
+      "Put the Bose speakers on their stands, facing your guests.",
+      "Plug in the Bluetooth receiver and connect the cables as shown at pickup.",
+      "Switch everything on, pair your phone with the Bluetooth receiver, and press play.",
     ],
   },
   {
     id: "standard",
     title: "Standard Party & Events",
-    equipment: "Yamaha DXR15",
+    equipment: "Yamaha DXR15 + Bluetooth receiver",
     steps: [
-      "Put the Yamaha speakers on stands, in front of the microphones, facing the audience.",
-      "Connect the mixer MAIN OUT left and right to the inputs on the Yamaha speakers.",
-      "Plug the wired microphone into a microphone channel on the mixer using an XLR cable.",
+      "Put the Yamaha speakers on their stands, facing your guests.",
+      "Plug in the Bluetooth receiver and connect the cables as shown at pickup.",
+      "Switch everything on, pair your phone with the Bluetooth receiver, and press play.",
     ],
   },
   {
     id: "budget-boom",
     title: "Budget With A Boom",
-    equipment: "Bose S1 Pro + Behringer B1200D Pro",
+    equipment: "Bose S1 Pro + Behringer B1200D Pro + Bluetooth receiver",
     steps: [
-      "Put the Bose speakers on stands, with the Behringer subwoofer on the floor between them and facing the audience.",
-      "Connect the mixer MAIN OUT to the subwoofer inputs, then connect the subwoofer outputs to the Bose speakers.",
-      "Plug the wired microphone into a microphone channel on the mixer using an XLR cable.",
+      "Put the Bose speakers on their stands, with the subwoofer on the floor between them, facing your guests.",
+      "Plug in the Bluetooth receiver and connect the cables as shown at pickup.",
+      "Switch everything on, pair your phone with the Bluetooth receiver, and press play.",
     ],
   },
   {
     id: "big",
     title: "Big Celebration",
-    equipment: "Yamaha DXR15 + PreSonus AIR15s",
+    equipment: "Yamaha DXR15 + PreSonus AIR15s + Bluetooth receiver",
     steps: [
-      "Put the Yamaha speakers on stands and the AIR15s subwoofer on the floor between or near them.",
-      "Connect the mixer MAIN OUT to the AIR15s inputs, then connect the AIR15s outputs to the Yamaha speakers.",
-      "If included, connect the wireless microphone receiver outputs to microphone channels on the mixer.",
+      "Put the Yamaha speakers on their stands, with the subwoofer on the floor between them, facing your guests.",
+      "Plug in the Bluetooth receiver and connect the cables as shown at pickup.",
+      "Switch everything on, pair your phone with the Bluetooth receiver, and press play.",
     ],
   },
 ];
@@ -112,8 +108,8 @@ export default function GetStartedPage() {
         <CardContent className="grid gap-5 py-6 sm:grid-cols-3">
           {[
             ["1", "Choose your package", "Open the matching section below."],
-            ["2", "Connect everything", "Keep all mixer levels turned down."],
-            ["3", "Power on and play", "Mixer first, speakers last."],
+            ["2", "Connect everything", "Keep the volume turned down."],
+            ["3", "Pair and play", "Pair your phone, then raise the volume."],
           ].map(([number, title, description]) => (
             <div key={number} className="flex gap-3">
               <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
@@ -182,28 +178,20 @@ export default function GetStartedPage() {
         <Card className="border">
           <CardContent className="p-4 sm:p-6">
             <Accordion>
-              <AccordionItem value="phone">
-                <AccordionTrigger>Phone or AUX cable</AccordionTrigger>
-                <AccordionContent className="text-muted-foreground">
-                  Connect your phone to the mixer&apos;s 3.5 mm stereo input with
-                  the supplied AUX cable, then bring up that channel.
-                </AccordionContent>
-              </AccordionItem>
               <AccordionItem value="bluetooth">
                 <AccordionTrigger>Bluetooth receiver</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">
-                  Pair your phone with the supplied receiver. Connect its red and
-                  white RCA outputs to the mixer&apos;s 3.5 mm stereo input using
-                  the supplied RCA-to-3.5 mm cable.
+                  Switch on the receiver, then pair your phone with it from your
+                  phone&apos;s Bluetooth settings. Start with the volume low and
+                  raise it slowly.
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="microphone">
-                <AccordionTrigger>Wired or wireless microphone</AccordionTrigger>
+                <AccordionTrigger>Wireless microphone</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">
-                  For a wired microphone, plug the XLR cable into a microphone
-                  channel. For wireless microphones, connect the receiver outputs
-                  to microphone channels, then switch on the receiver and microphones.
-                  Keep the channel levels low while connecting.
+                  For a wireless microphone, connect its receiver to the speaker,
+                  then switch on the receiver and microphone. Keep the volume low
+                  while connecting.
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
@@ -217,9 +205,9 @@ export default function GetStartedPage() {
             <CardTitle>Power on and off</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p>Turn all mixer and speaker levels down before switching anything on.</p>
-            <p>Power on the mixer first, then the speakers. Raise levels slowly.</p>
-            <p>To finish, turn levels down, switch off the speakers, then the mixer.</p>
+            <p>Turn the volume down before switching anything on.</p>
+            <p>Switch on the speakers, pair your phone, then raise the volume slowly.</p>
+            <p>To finish, turn the volume down, then switch off the speakers.</p>
           </CardContent>
         </Card>
 

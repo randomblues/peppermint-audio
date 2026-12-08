@@ -222,7 +222,7 @@ describe("admin booking routes", () => {
       }],
     }));
     expect(response.status).toBe(200);
-    expect(write.update).toHaveBeenCalledWith(expect.objectContaining({ hire_amount_cents: 64000 }));
+    expect(write.update).toHaveBeenCalledWith(expect.objectContaining({ hire_amount_cents: 50000 }));
   });
 
   it("sends a confirmation email when an unconfirmed request is approved", async () => {

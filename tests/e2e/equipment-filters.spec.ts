@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => window.sessionStorage.setItem("booked-out-notice-dismissed", "1"));
+});
 import { equipmentCatalog } from "../../lib/site-content";
 
 test("combines instant search and category filters with a useful empty-state recovery", async ({ page }) => {

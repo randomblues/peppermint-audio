@@ -2,6 +2,7 @@ export const hirePricing = {
   additionalNightRate: 0.5,
   summary: "Standard rate for the first night. Every additional night half price.",
   cartSummary: "Hiring for multiple nights? Every extra night is 50% off the standard nightly rate.",
+  packageExtrasLabel: "with any package",
   details: "Applies to all packages and individual equipment. Nights are counted between pickup and return dates, with a one-night minimum for same-day hires. Pickup and return times are agreed separately.",
 };
 
@@ -21,6 +22,7 @@ export type PackageTier = {
 type AddOn = {
   name: string;
   price: number;
+  packagePrice?: number;
   popular?: boolean;
   description: string;
   details: string[];
@@ -32,6 +34,7 @@ type AddOn = {
 export type EquipmentOption = {
   label: string;
   price: number;
+  packagePrice?: number;
 };
 
 export type EquipmentItem = {
@@ -93,6 +96,7 @@ export const addOnCatalog: Record<string, AddOn> = {
   "party-lights-bar": {
     name: "CR Lite MagikBar Hub Party Bar",
     price: 30,
+    packagePrice: 20,
     popular: true,
     description: "Multi-effect lighting bar for dance floors, DJs, and parties.",
     details: [
@@ -104,7 +108,7 @@ export const addOnCatalog: Record<string, AddOn> = {
   },
   "wireless-microphones": {
     name: "Wireless Microphone Upgrade",
-    price: 20,
+    price: 25,
     description: "Wireless microphone upgrade for speeches, toasts, and moving around the venue.",
     details: [
       "Wireless handheld microphone",
@@ -178,6 +182,7 @@ export const addOnCatalog: Record<string, AddOn> = {
   "party-light-par-can": {
     name: "Party Light PAR Can",
     price: 10,
+    packagePrice: 7,
     description: "LED PAR light for adding a colour wash to walls, backdrops, and small stages.",
     details: [
       "LED PAR fixture for wash lighting",
@@ -208,13 +213,12 @@ export const equipmentCatalog: EquipmentItem[] = [
     description: "Portable, clear-sounding PA speakers for speeches, background music, and smaller events.",
     image: "/bose-s1-pro.png",
     options: [
-      { label: "Pair (2 speakers)", price: 95 },
       { label: "Single speaker", price: 55 },
     ],
     details: [
       "150W per speaker",
       "Bluetooth and AUX playback",
-      "Power cables & Speaker stands included",
+      "Power cable included",
     ],
   },
   {
@@ -225,13 +229,12 @@ export const equipmentCatalog: EquipmentItem[] = [
     description: "High-output active PA speakers for parties, live music, and larger venues.",
     image: "/yamaha-dxr15-product.jpg",
     options: [
-      { label: "Pair (2 speakers)", price: 135 },
       { label: "Single speaker", price: 75 },
     ],
     details: [
       "1100W peak per speaker",
       "15-inch active PA speaker",
-      "Power cables & Speaker stands included",
+      "Power cable included",
     ],
   },
   {
@@ -334,7 +337,7 @@ export const equipmentCatalog: EquipmentItem[] = [
     popular: true,
     description: "Add atmosphere to your event with clouds of smoke that drift through the space.",
     image: "/beamz-s1500-smoke-machine.webp",
-    options: [{ label: "Single smoke machine", price: 30 }],
+    options: [{ label: "Single smoke machine", price: 60, packagePrice: 45 }],
     details: [
       "Creates visible smoke clouds for a more dramatic event atmosphere",
       "Supplied pre-filled with smoke liquid",
@@ -354,6 +357,18 @@ export const equipmentCatalog: EquipmentItem[] = [
       "Speakers hired separately",
     ],
   },
+  {
+    slug: "behringer-xenyx-2-channel",
+    name: "Behringer Xenyx 2-channel Mixer",
+    category: "Mixers",
+    description: "Compact analogue mixer for combining a couple of audio sources, such as DJ decks or a microphone, into your speakers.",
+    options: [{ label: "Single mixer", price: 15 }],
+    details: [
+      "Compact 2-channel analogue mixer",
+      "Simple level and EQ controls",
+      "Speakers hired separately",
+    ],
+  },
   ...Object.entries(addOnCatalog)
     .filter(([slug]) => slug !== "wireless-microphones")
     .map(([slug, addOn]) => ({
@@ -364,7 +379,11 @@ export const equipmentCatalog: EquipmentItem[] = [
     description: addOn.description,
     image: addOn.image,
     imageSize: addOn.imageSize,
-    options: [{ label: "Single item", price: addOn.price }],
+    options: [{
+      label: "Single item",
+      price: addOn.price,
+      ...(addOn.packagePrice === undefined ? {} : { packagePrice: addOn.packagePrice }),
+    }],
     details: addOn.details,
     })),
 ];
@@ -386,7 +405,7 @@ export const business = {
   heroHeadingLines,
   heroSubheading:
     "Parties · Weddings · Corporate events · Live gigs",
-  heroSupportingText: "Speaker & PA hire in Melbourne. Packages or individual gear.",
+  heroSupportingText: "Pro sound hire for Melbourne-based events, minus the pro price tag.",
   heroImage: "/home-live-sound.jpg",
   ctaImage:
     "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1600&h=700&fit=crop",
@@ -485,6 +504,22 @@ export const homeHireSteps = [
   },
 ];
 
+const receiverInclusion = "1 x Bluetooth Receiver – connect your phone wirelessly.";
+const powerInclusion = "Power cables, plus complimentary extension leads.";
+
+export const packageExtrasOffer = {
+  eyebrow: "Package price unlocked",
+  title: "Add lights & smoke for less",
+  description: "Your package unlocks lower prices on these extras.",
+  bundleLabel: "Add both",
+  dismissLabel: "Not now",
+  continueLabel: "Continue to checkout",
+  items: [
+    { slug: "hire-party-lights-bar", name: "Party Bar Lights", benefit: "Colour washes and dance-floor effects." },
+    { slug: "beamz-s1500", name: "Smoke Machine", benefit: "Smoke clouds for extra atmosphere. Supplied pre-filled." },
+  ],
+};
+
 export const packageTiers: PackageTier[] = [
   {
     slug: "speech-presentation-wireless",
@@ -505,114 +540,80 @@ export const packageTiers: PackageTier[] = [
   {
     slug: "speech-presentation",
     name: "Small Budget Event Package",
-    price: 120,
+    price: 89,
     capacity: "up to 60 people",
-    summary: "Two 150W speakers, stands, a wired microphone, and a simple mixer for clear speeches and presentations.",
-    bestFor: "Small parties, presentations, community events, and announcements",
+    summary: "Two 150W speakers on stands with a Bluetooth receiver. Connect your phone wirelessly and press play.",
+    bestFor: "Small parties, gatherings, and background music",
     image: "/small-budget-event-package-v2.png",
     addOnSlugs: [
-      "wireless-microphones",
       "party-lights-bar",
-      "di-box",
-      "four-channel-di-box",
-      "spirit-e12-mixer",
-      "behringer-x32",
       "party-light-par-can",
     ],
     inclusions: [
       "2 x Bose S1 Pro PA Speakers (150W each).",
       "2 x Speaker Stands.",
-      "1 x Wired Microphone.",
-      "Easy to use 2-channel Behringer Xenyx mixer.",
-      "Power Cables for All Equipment.",
-      "AUX or Bluetooth Phone Connection.",
-      "Long Extension Leads as Needed.",
-      "Multiple XLR Audio Cables as Needed.",
+      receiverInclusion,
+      powerInclusion,
     ],
   },
   {
     slug: "standard-party-events",
     name: "Standard Party & Events Package",
-    price: 160,
+    price: 125,
     capacity: "up to 120 people",
-    summary: "Two 1100W peak speakers, stands, a wired microphone, and mixer for parties and private events.",
+    summary: "Two 1100W peak speakers on stands with a Bluetooth receiver. Connect your phone wirelessly and press play.",
     bestFor: "Parties, private functions, small corporate events, and live gigs",
     image: "/standard-party-events-package-v2.png",
     addOnSlugs: [
-      "wireless-microphones",
       "party-lights-bar",
-      "di-box",
-      "four-channel-di-box",
-      "spirit-e12-mixer",
-      "behringer-x32",
       "party-light-par-can",
     ],
     inclusions: [
       "2 x Yamaha DXR15 Speakers (1100W peak each).",
       "2 x Speaker Stands.",
-      "1 x Wired Microphone.",
-      "Easy to use 2-channel Behringer Xenyx mixer.",
-      "Power Cables for All Equipment.",
-      "AUX or Bluetooth Phone Connection.",
-      "Long Extension Leads as Needed.",
-      "Multiple XLR Audio Cables as Needed.",
+      receiverInclusion,
+      powerInclusion,
     ],
     notes: "Most popular",
   },
   {
     slug: "budget-with-a-boom",
     name: "Budget With A Boom",
-    price: 170,
+    price: 135,
     capacity: "up to 60 people",
     summary: "The Small Budget Event setup with a Behringer subwoofer for extra low-end impact.",
     bestFor: "Small parties that want more bass without moving up to a full-scale event system",
     image: "/budget-with-a-boom-package-v3.png",
     addOnSlugs: [
-      "wireless-microphones",
       "party-lights-bar",
-      "di-box",
-      "four-channel-di-box",
-      "spirit-e12-mixer",
-      "behringer-x32",
       "party-light-par-can",
     ],
     inclusions: [
       "2 x Bose S1 Pro PA Speakers (150W each).",
-      "2 x Speaker Stands.",
-      "1 x Wired Microphone.",
       "1 x Behringer Eurolive B1200D Pro Active Subwoofer.",
-      "Easy to use 2-channel Behringer Xenyx mixer.",
-      "Power Cables for All Equipment.",
-      "AUX or Bluetooth Phone Connection.",
-      "Long Extension Leads as Needed.",
-      "Multiple XLR Audio Cables as Needed.",
+      receiverInclusion,
+      "2 x Speaker Stands.",
+      powerInclusion,
     ],
   },
   {
     slug: "big-celebration",
     name: "Big Celebration Package",
-    price: 240,
+    price: 185,
     capacity: "up to 300 people",
-    summary: "Two 1100W peak speakers, stands, two wireless microphones, a PreSonus AIR15s subwoofer, and mixer for bigger celebrations.",
+    summary: "Two 1100W peak speakers on stands, a PreSonus AIR15s subwoofer, and a Bluetooth receiver for bigger celebrations.",
     bestFor: "Weddings, large parties, celebrations, and live gigs",
     image: "/big-celebration-package-v3.png",
     addOnSlugs: [
-      "di-box",
-      "four-channel-di-box",
-      "behringer-x32",
       "party-lights-bar",
       "party-light-par-can",
     ],
     inclusions: [
       "2 x Yamaha DXR15 Speakers (1100W peak each).",
-      "2 x Speaker Stands.",
-      "2 x Wireless Microphones.",
       "1 x 15 inch PreSonus AIR15s Active Subwoofer.",
-      "Easy to use 2-channel Behringer Xenyx mixer.",
-      "Power Cables for All Equipment.",
-      "AUX or Bluetooth Phone Connection.",
-      "Long Extension Leads as Needed.",
-      "Multiple XLR Audio Cables as Needed.",
+      receiverInclusion,
+      "2 x Speaker Stands.",
+      powerInclusion,
     ],
     notes: "Highly recommended for weddings",
   },
@@ -644,8 +645,11 @@ export const faqs: {
   {
     question: "I just want to play Spotify and say a few words. Which package do I need?",
     answer:
-      `Honestly, you can do both with every package! Connect your phone through AUX or Bluetooth, put on your playlist, and use the mic when you need it.\n\nIf speeches are the main thing, with some light music in the background, go for our ${packageTiers[0].name}. Want a fuller sound for a nice backyard party? The ${packageTiers[2].name} is a great fit.\n\nGot a bigger crowd and want wireless microphones, more bass, and room for y'all to have a boogie? Go for the ${packageTiers[4].name}.\n\nFor a smaller gathering, there's also the ${packageTiers[1].name}, or ${packageTiers[3].name} if you'd like extra bass without the bigger setup.`,
-    links: [{ label: "Have a look at the packages", href: "/packages" }],
+      `Every package connects to your phone by Bluetooth, so pair it, put on your playlist, and you're set.\n\nIf speeches are the main thing, with some light music in the background, go for our ${packageTiers[0].name}. It comes with a wireless microphone. Want a fuller sound for a nice backyard party? The ${packageTiers[2].name} is a great fit.\n\nGot a bigger crowd and want more bass and room for y'all to have a boogie? Go for the ${packageTiers[4].name}.\n\nFor a smaller gathering, there's also the ${packageTiers[1].name}, or ${packageTiers[3].name} if you'd like extra bass without the bigger setup.\n\nNeed a microphone with any other package? Add one from our individual equipment.`,
+    links: [
+      { label: "Have a look at the packages", href: "/packages" },
+      { label: "Browse microphones", href: "/equipment?category=microphones" },
+    ],
   },
   {
     question: "How early should I book?",
@@ -661,9 +665,9 @@ export const faqs: {
   {
     question: "I've got a very specific requirement though. Can you help?",
     answer:
-      "Maybe Joe mama's neighbour's third kid has been learning the clarinet and wants to play one song at your event. Or you've got a super niche underground alien-tech instrument you want to plug into the speakers. Let us know what you're bringing and we'll help work out what you need!\n\nFor something small like a cable or an adapter, it's usually on the house, subject to what we have available. Check the add-ons for your package too, in case your requirement is already covered there.\n\nYou can also hire individual equipment, or combine it with a package in the same cart.",
+      "Maybe Joe mama's neighbour's third kid has been learning the clarinet and wants to play one song at your event. Or you've got a super niche underground alien-tech instrument you want to plug into the speakers. Let us know what you're bringing and we'll help work out what you need!\n\nFor something small like a cable or an adapter, it's usually on the house, subject to what we have available. Check our individual equipment too, in case your requirement is already covered there. Any item can be added on top of a package in the same cart.",
     links: [
-      { label: "Browse packages & add-ons", href: "/packages" },
+      { label: "Browse packages", href: "/packages" },
       { label: "Ask us about your setup", href: "/contact" },
       { label: "Browse individual equipment", href: "/equipment" },
     ],

@@ -47,7 +47,7 @@ const validFields = {
     catalogKey: "package:standard-party-events",
     name: "Standard Party & Events Package",
     quantity: 1,
-    unitPriceCents: 16000,
+    unitPriceCents: 12500,
   }, {
     id: "addon:wireless-microphones",
     kind: "equipment",
@@ -201,10 +201,10 @@ describe("POST /api/booking", () => {
       }]),
     }));
     expect(response.status).toBe(200);
-    expect(insertMock).toHaveBeenCalledWith(expect.objectContaining({ hire_amount_cents: 64000 }));
+    expect(insertMock).toHaveBeenCalledWith(expect.objectContaining({ hire_amount_cents: 50000 }));
     await afterCallback.mock.calls[0][0]();
     const customerEmail = send.mock.calls.find(([email]) => email.to?.includes(validFields.email))?.[0];
-    expect(customerEmail.html).toContain("$640.00");
+    expect(customerEmail.html).toContain("$500.00");
     expect(customerEmail.html).toContain("Estimated hire total");
   });
 
@@ -277,13 +277,13 @@ describe("POST /api/booking", () => {
         quantity: 2,
         unitPriceCents: 1500,
       }, {
-        id: "equipment:yamaha-dxr15:Pair (2 speakers)",
+        id: "equipment:yamaha-dxr15:Single speaker",
         kind: "equipment",
-        catalogKey: "equipment:yamaha-dxr15:Pair (2 speakers)",
+        catalogKey: "equipment:yamaha-dxr15:Single speaker",
         name: "Yamaha DXR15 PA Speaker",
-        option: "Pair (2 speakers)",
+        option: "Single speaker",
         quantity: 1,
-        unitPriceCents: 13500,
+        unitPriceCents: 7500,
       }]),
     }));
 

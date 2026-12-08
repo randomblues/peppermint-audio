@@ -74,6 +74,9 @@ describe("static site pages", () => {
       expect(within(screen.getByLabelText(business.heroSubheading)).getByText(event)).toHaveClass("whitespace-nowrap");
     }
     expect(screen.getByText(business.heroSupportingText)).toHaveClass("text-base", "text-muted-foreground");
+    expect(business.heroSupportingText).toBe(
+      "Pro sound hire for Melbourne-based events, minus the pro price tag.",
+    );
     expect(screen.queryByText("PA & speaker hire in Melbourne")).not.toBeInTheDocument();
     expect(screen.queryByText("Find your sound", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText("Less figuring it out. More enjoying it.")).not.toBeInTheDocument();
@@ -132,7 +135,7 @@ describe("static site pages", () => {
     render(await PackagesPage({ searchParams: Promise.resolve({ package: "big-celebration" }) }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Choose your complete PA package" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Big Celebration Package.*up to 300 people.*\$240/i })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /Big Celebration Package.*up to 300 people.*\$185/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -220,7 +223,8 @@ describe("static site pages", () => {
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByText(/Joe mama's neighbour's third kid/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Browse packages & add-ons" })).toHaveAttribute("href", "/packages");
+    expect(screen.getByRole("link", { name: "Browse packages" })).toHaveAttribute("href", "/packages");
+    expect(screen.getByText(/Any item can be added on top of a package in the same cart/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Browse individual equipment" })).toHaveAttribute("href", "/equipment");
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -277,6 +281,8 @@ describe("static site pages", () => {
       expect.stringContaining("youtube.com/results"),
     );
     expect(screen.getByText(/contact Peppermint Audio before powering up/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Standard Party & Events.*Bluetooth receiver/i })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/mixer|xlr|rca|xenyx/i);
   });
 
 });

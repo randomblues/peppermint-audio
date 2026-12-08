@@ -10,6 +10,7 @@ import {
 } from "react";
 import { z } from "zod";
 
+import { catalogLineItemFromKey, catalogPackagePriceCents } from "@/lib/booking-line-items";
 import { rentalDays } from "@/lib/payment-flow";
 
 const hireDatesSchema = z.object({
@@ -35,6 +36,8 @@ type CartItem = {
   quantity: number;
 };
 
+type PricedCartItem = CartItem & { standardPrice?: number };
+
 const cartItemsSchema = z.array(z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -45,7 +48,7 @@ const cartItemsSchema = z.array(z.object({
 })).max(100);
 
 type CartContextValue = {
-  items: CartItem[];
+  items: PricedCartItem[];
   addItem: (item: Omit<CartItem, "quantity">) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
@@ -104,7 +107,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(storageKey);
-      const restored = stored ? cartItemsSchema.parse(JSON.parse(stored)) : [];
+      const restored = (stored ? cartItemsSchema.parse(JSON.parse(stored)) : [])
+        .filter((item) => catalogLineItemFromKey(item.id) !== null);
       startTransition(() => {
         setItems(restored);
         setHydrated(true);
@@ -121,8 +125,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     window.localStorage.setItem(storageKey, JSON.stringify(items));
   }, [hydrated, items]);
 
-  const value = useMemo<CartContextValue>(() => ({
-    items,
+  const value = useMemo<CartContextValue>(() => {
+    const pricedItems = withPackagePricing(items);
+    return {
+    items: pricedItems,
     addItem: (item) => setItems((current) => {
       const existing = current.find((entry) => entry.id === item.id);
       if (existing) {
@@ -147,11 +153,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     },
     hireDates,
     setHireDates,
-    total: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    total: pricedItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-  }), [items, hireDates]);
+    };
+  }, [items, hireDates]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+
+export function withPackagePricing(items: CartItem[]): PricedCartItem[] {
+  const hasPackage = items.some((item) => item.kind === "package");
+  return items.map((item) => {
+    const standardPrice = (catalogLineItemFromKey(item.id)?.unitPriceCents ?? Math.round(item.price * 100)) / 100;
+    const packagePriceCents = catalogPackagePriceCents(item.id);
+    return hasPackage && packagePriceCents !== null
+      ? { ...item, price: packagePriceCents / 100, standardPrice }
+      : { ...item, price: standardPrice };
+  });
 }
 
 export function useCart() {

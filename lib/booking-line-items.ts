@@ -70,6 +70,31 @@ export function catalogLineItemFromKey(key: string) {
   return null;
 }
 
+export function catalogPackagePriceCents(catalogKey: string | undefined) {
+  if (!catalogKey) return null;
+  const [kind, slug, ...optionParts] = catalogKey.split(":");
+  const price = kind === "addon"
+    ? addOnCatalog[slug]?.packagePrice
+    : kind === "equipment"
+      ? equipmentCatalog.find((entry) => entry.slug === slug)?.options.find((entry) => entry.label === optionParts.join(":"))?.packagePrice
+      : undefined;
+  return price === undefined ? null : Math.round(price * 100);
+}
+
+export function standardUnitPriceCents(item: BookingLineItem) {
+  return item.catalogKey ? catalogLineItemFromKey(item.catalogKey)?.unitPriceCents ?? item.unitPriceCents : item.unitPriceCents;
+}
+
+export function applyPackagePricing<T extends BookingLineItem>(items: T[]): T[] {
+  const hasPackage = items.some((item) => item.kind === "package");
+  return items.map((item) => {
+    const packagePriceCents = catalogPackagePriceCents(item.catalogKey);
+    if (packagePriceCents === null) return item;
+    const unitPriceCents = hasPackage ? packagePriceCents : standardUnitPriceCents(item);
+    return unitPriceCents === item.unitPriceCents ? item : { ...item, unitPriceCents };
+  });
+}
+
 export function catalogLineItemOptions() {
   return [
     ...packageTiers.map((pkg) => ({
@@ -148,7 +173,8 @@ export function parseBookingLineItems(input: unknown) {
     }
   }
   if (!normalized.length) return { error: "Add at least one hire item before creating an invoice." } as const;
-  return { items: normalized, totalCents: lineItemsTotalCents(normalized) } as const;
+  const priced = applyPackagePricing(normalized);
+  return { items: priced, totalCents: lineItemsTotalCents(priced) } as const;
 }
 
 function parseCartItems(value: unknown) {
@@ -171,7 +197,7 @@ function parseCartItems(value: unknown) {
 }
 
 export function lineItemsFromCart(cartJson: string): BookingLineItem[] {
-  return parseCartItems(cartJson);
+  return applyPackagePricing(parseCartItems(cartJson));
 }
 
 export function lineItemsForBooking(booking: StoredBooking): BookingLineItem[] {

@@ -98,6 +98,8 @@ describe("Navbar", () => {
       );
 
       expect(screen.getByText("- Supplied pre-filled with smoke liquid")).toBeInTheDocument();
+      expect(screen.getByText("$60 / night")).toBeInTheDocument();
+      expect(screen.getByText("$45 with any package")).toBeInTheDocument();
       expect(screen.getByRole("img", { name: item.name })).toHaveAttribute(
         "src",
         expect.stringContaining("beamz-s1500-smoke-machine.webp"),
@@ -114,7 +116,7 @@ describe("Navbar", () => {
           kind: "equipment",
           name: item.name,
           quantity: 1,
-          unitPriceCents: 3000,
+          unitPriceCents: 6000,
         }),
       ]);
       fireEvent.click(screen.getByRole("button", { name: `Add one ${item.name} to cart` }));
@@ -274,7 +276,7 @@ describe("PackageCard", () => {
     expect(row?.parentElement).toHaveClass("flex", "flex-col", "items-start");
     expect(screen.getByText("Highly recommended for weddings")).toHaveClass("max-w-full", "whitespace-normal");
     expect(screen.getByText(pkg.bestFor).parentElement).toBe(row?.parentElement);
-    expect(screen.getByText("$240")).toHaveClass("whitespace-nowrap");
+    expect(screen.getByText("$185")).toHaveClass("whitespace-nowrap");
   });
 
   it("uses compact content and details link when requested", () => {
@@ -285,14 +287,10 @@ describe("PackageCard", () => {
     expect(screen.getByText(pkg.summary).parentElement).toHaveClass("items-center");
     expect(screen.getByText(`- ${pkg.inclusions[0]}`)).toBeInTheDocument();
     expect(screen.getByText("In the box")).toBeInTheDocument();
-    const moreInclusionsButton = screen.getByRole("button", { name: "+ 1 more included" });
-    expect(screen.queryByText(`- ${pkg.inclusions[3]}`)).not.toBeInTheDocument();
-    fireEvent.click(moreInclusionsButton);
-    expect(screen.getByText(`- ${pkg.inclusions[3]}`)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    for (const inclusion of pkg.inclusions) {
+      expect(screen.getByText(`- ${inclusion}`)).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("button", { name: /more included|Show less/ })).not.toBeInTheDocument();
     expect(screen.queryByText("Optional add-ons")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add to cart" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add to cart" })).toHaveClass("h-11", "w-full", "rounded-xl");
@@ -307,7 +305,7 @@ describe("PackageCard", () => {
     );
   });
 
-  it("shows the upsell modal immediately after adding a package to the cart", () => {
+  it("shows the package extras offer immediately after adding a package to the cart", () => {
     const pkg = packageTiers[0];
 
     render(
@@ -318,16 +316,10 @@ describe("PackageCard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
 
-    expect(
-      screen.getByRole("dialog", {
-        name: `Recommended add-ons for ${pkg.name}`,
-      }),
-    ).toBeInTheDocument();
-    const pricingDialog = screen.getByRole("dialog", { name: `Recommended add-ons for ${pkg.name}` });
-    expect(pricingDialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
-    expect(within(pricingDialog).getByRole("button", { name: "Add this to my cart" }).parentElement).toHaveClass("grid-cols-1");
-    expect(screen.getByRole("button", { name: "Continue to checkout" })).toHaveAttribute("href", "/cart");
-    expect(screen.getByText("Party Light PAR Can")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Add lights & smoke for less" });
+    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
+    expect(within(dialog).getByText("Package price unlocked")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Continue to checkout" })).toHaveAttribute("href", "/cart");
     expect(JSON.parse(localStorage.getItem("peppermint-audio-cart") ?? "[]")).toEqual(
       expect.arrayContaining([
         {
@@ -339,7 +331,7 @@ describe("PackageCard", () => {
         },
       ]),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Not now" }));
     expect(screen.getByLabelText("Quantity in cart: 1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: `Add one ${pkg.name} to cart` }));
     expect(screen.getByLabelText("Quantity in cart: 2")).toBeInTheDocument();
@@ -349,7 +341,44 @@ describe("PackageCard", () => {
     expect(screen.getByRole("button", { name: "Add to cart" })).toBeInTheDocument();
   });
 
-  it("suggests wireless mics and party lights only for packages where those add-ons apply", () => {
+  it.each(packageTiers.map((pkg) => [pkg.name, pkg] as const))(
+    "offers only the party bar lights and smoke machine at package prices for %s",
+    (_name, pkg) => {
+      render(
+        <CartProvider>
+          <PackageCard pkg={pkg} />
+        </CartProvider>,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+
+      const dialog = screen.getByRole("dialog", { name: "Add lights & smoke for less" });
+      const offers = within(dialog).getAllByRole("listitem");
+      expect(offers).toHaveLength(2);
+      expect(offers[0]).toHaveTextContent("Party Bar Lights");
+      expect(offers[1]).toHaveTextContent("Smoke Machine");
+      expect(within(dialog).queryByText(/PAR Can/i)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/microphone/i)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText("CR Lite MagikBar Hub Party Bar")).not.toBeInTheDocument();
+      expect(within(dialog).queryByText("BeamZ S1500 Smoke Machine")).not.toBeInTheDocument();
+      expect(within(dialog).getByRole("img", { name: "Party Bar Lights" })).toBeInTheDocument();
+      expect(within(dialog).getByRole("img", { name: "Smoke Machine" })).toBeInTheDocument();
+      expect(within(dialog).getByLabelText("Was $30").closest("p")).toHaveTextContent("$30$20/ night");
+      expect(within(dialog).getByLabelText("Was $60").closest("p")).toHaveTextContent("$60$45/ night");
+      expect(within(offers[0]).getByText("Save $10")).toBeInTheDocument();
+      expect(within(offers[1]).getByText("Save $15")).toBeInTheDocument();
+      expect(within(dialog).getByRole("link", { name: "View Party Bar Lights details" })).toHaveAttribute(
+        "href",
+        "/equipment/hire-party-lights-bar",
+      );
+      expect(within(dialog).getByRole("link", { name: "View Smoke Machine details" })).toHaveAttribute(
+        "href",
+        "/equipment/beamz-s1500",
+      );
+    },
+  );
+
+  it("adds a package extra as individual equipment and switches to quantity controls", () => {
     const pkg = packageTiers.find((packageTier) => packageTier.slug === "standard-party-events");
     if (!pkg) throw new Error("Standard Party & Events package is missing");
 
@@ -360,79 +389,73 @@ describe("PackageCard", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    const dialog = screen.getByRole("dialog", { name: "Add lights & smoke for less" });
+    expect(within(dialog).getByRole("button", { name: /^Add both · \$65 \/ night/ })).toHaveTextContent("Save $25");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add Party Bar Lights for $20 a night" }));
 
-    expect(screen.getByText("Wireless Microphone")).toBeInTheDocument();
-    expect(screen.getByText("CR Lite MagikBar Hub Party Bar")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Add this to my cart" })).toHaveLength(2);
-  });
-
-  it("adds recommended add-ons from the upsell modal as individual equipment cart items", () => {
-    const pkg = packageTiers.find((packageTier) => packageTier.slug === "standard-party-events");
-    if (!pkg) throw new Error("Standard Party & Events package is missing");
-
-    render(
-      <CartProvider>
-        <PackageCard pkg={pkg} />
-      </CartProvider>,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Add this to my cart" })[0]);
-
-    expect(screen.getByRole("button", { name: "Added to cart" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "Party Bar Lights quantity controls" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /^Add both/ })).not.toBeInTheDocument();
+    expect(within(dialog).getByText("You're saving $10 with your package.")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add one Party Bar Lights to cart" }));
+    expect(within(dialog).getByText("You're saving $20 with your package.")).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem("peppermint-audio-cart") ?? "[]")).toEqual(
       expect.arrayContaining([
         {
-          id: "package:standard-party-events",
-          name: "Standard Party & Events Package",
-          kind: "package",
-          price: 160,
-          quantity: 1,
-        },
-        {
-          id: "addon:wireless-microphones",
-          name: "Wireless Microphone",
+          id: "equipment:hire-party-lights-bar:Single item",
+          name: "CR Lite MagikBar Hub Party Bar",
           kind: "equipment",
           option: "Single item",
-          price: 20,
-          quantity: 1,
+          price: 30,
+          quantity: 2,
         },
       ]),
     );
-    expect(lineItemsFromCart(localStorage.getItem("peppermint-audio-cart") ?? "[]")).toHaveLength(2);
+    expect(lineItemsFromCart(localStorage.getItem("peppermint-audio-cart") ?? "[]")).toEqual([
+      expect.objectContaining({ kind: "package", unitPriceCents: 12500 }),
+      expect.objectContaining({ catalogKey: "equipment:hire-party-lights-bar:Single item", unitPriceCents: 2000, quantity: 2 }),
+    ]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove one Party Bar Lights from cart" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove one Party Bar Lights from cart" }));
+    expect(within(dialog).getByRole("button", { name: "Add Party Bar Lights for $20 a night" })).toBeInTheDocument();
+    expect(within(dialog).queryByText(/You're saving/)).not.toBeInTheDocument();
   });
 
-  it("links each recommended add-on to its item details page", () => {
-    const standardPackage = packageTiers.find((packageTier) => packageTier.slug === "standard-party-events");
-    if (!standardPackage) throw new Error("Standard Party & Events package is missing");
-
-    const speechPackage = packageTiers.find((packageTier) => packageTier.slug === "speech-presentation-wireless");
-    if (!speechPackage) throw new Error("Speech & Presentation package is missing");
-
-    const { unmount } = render(
-      <CartProvider>
-        <PackageCard pkg={standardPackage} />
-      </CartProvider>,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-    const standardDetailLinks = screen.getAllByRole("button", { name: "View details" });
-    expect(standardDetailLinks[0]).toHaveAttribute("href", "/equipment/k60-wireless");
-    expect(standardDetailLinks[1]).toHaveAttribute("href", "/equipment/hire-party-lights-bar");
-
-    unmount();
+  it("adds both package extras at once and reports the saving across the hire dates", () => {
+    const pkg = packageTiers.find((packageTier) => packageTier.slug === "standard-party-events");
+    if (!pkg) throw new Error("Standard Party & Events package is missing");
+    localStorage.setItem("peppermint-audio-hire-dates", JSON.stringify({ pickupDate: "2030-03-01", dropoffDate: "2030-03-03" }));
 
     render(
       <CartProvider>
-        <PackageCard pkg={speechPackage} />
+        <PackageCard pkg={pkg} />
       </CartProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-    expect(screen.getByRole("button", { name: "View details" })).toHaveAttribute(
-      "href",
-      "/equipment/hire-party-light-par-can",
+    const dialog = screen.getByRole("dialog", { name: "Add lights & smoke for less" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add both/ }));
+
+    expect(within(dialog).queryByRole("button", { name: /^Add both/ })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "Party Bar Lights quantity controls" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "Smoke Machine quantity controls" })).toBeInTheDocument();
+    expect(within(dialog).getByText("You're saving $37.50 with your package.")).toBeInTheDocument();
+    expect(lineItemsFromCart(localStorage.getItem("peppermint-audio-cart") ?? "[]")).toEqual([
+      expect.objectContaining({ kind: "package" }),
+      expect.objectContaining({ catalogKey: "equipment:hire-party-lights-bar:Single item", unitPriceCents: 2000 }),
+      expect.objectContaining({ catalogKey: "equipment:beamz-s1500:Single smoke machine", unitPriceCents: 4500 }),
+    ]);
+  });
+
+  it("closes the offer when a product image is opened", () => {
+    render(
+      <CartProvider>
+        <PackageCard pkg={packageTiers[0]} />
+      </CartProvider>,
     );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    fireEvent.click(screen.getByRole("link", { name: "View Smoke Machine details" }));
+    expect(screen.queryByRole("dialog", { name: "Add lights & smoke for less" })).not.toBeInTheDocument();
   });
 
   it("gives the boom package artwork extra space around the subwoofer", () => {
